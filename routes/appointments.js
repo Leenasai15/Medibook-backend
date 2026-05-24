@@ -68,12 +68,18 @@ router.post('/', authMiddleware, requireRole('patient'), async (req, res) => {
     }
 
     // create notification for doctor
-    await pool.query(
-      `INSERT INTO notifications (user_id, type, message)
-       VALUES ($1, 'new_booking', $2)`,
-      [doc.user_id || req.user.id,
-       `New appointment: ${pat.name} at ${appt_time} on ${dateStr}`]
-    );
+    // create notification for doctor
+const docUserRow = await pool.query(
+  `SELECT user_id FROM doctors WHERE id = $1`, [doctor_id]
+);
+if (docUserRow.rows.length > 0) {
+  await pool.query(
+    `INSERT INTO notifications (user_id, type, message)
+     VALUES ($1, 'new_booking', $2)`,
+    [docUserRow.rows[0].user_id,
+     `New appointment: ${pat.name} at ${appt_time} on ${dateStr}`]
+  );
+}
 
     res.status(201).json({
       message: 'Appointment booked successfully',
